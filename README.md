@@ -1,6 +1,6 @@
-# Kenny Lian Insurance, ZENA and GAMBINO
+# BK Investment
 
-Website and admin panel for an insurance agent and two bureau de change counters in Kigamboni, Dar es Salaam. It runs on one Cloudflare Worker with one D1 database. Photos are kept in the database too, so there is nothing else to set up.
+Website, installable app and admin panel for an insurance agent and two bureau de change counters in Kigamboni, Dar es Salaam. It runs on one Cloudflare Worker with one D1 database. Photos are kept in the database too, so there is nothing else to set up.
 
 ## Put it online
 
@@ -31,6 +31,17 @@ Every later push to the production branch updates the site. Text, photos and mes
 - A row is used only if its buying, selling and mean figures agree. If the Bank changes its page or is offline, the site keeps the last good table with its date. The admin overview shows when the last check ran and why it failed.
 - **Counter rates** are the bureau's own prices. They come off the site at midnight so an old price is never shown.
 
+## What the admin panel changes
+
+- **Pages**, **Advice**, **FAQ** and **Addresses** hold the longer text, and the title and description Google shows.
+- **Site text** holds the name, menus, buttons, headings, form labels, sketch map labels, cover table and footer. Each section can be put back to the original.
+- **Photos** holds pictures. Choose the logo and the app icon under **Settings**, and a page's picture on the page itself.
+- Bank of Tanzania figures, currency names, form error messages and the drawn share pictures are in the code.
+
+## The app
+
+Phones and computers can install the site from the browser menu or the button in the footer. `/site.webmanifest` describes it, and `/sw.js` keeps opened pages on the device. Pages always come from the network first, so edits and rates are never held back. The admin panel and sent forms are never kept.
+
 ## Work on it
 
 ```
@@ -49,9 +60,10 @@ npm run test:site    # every page, link, form and admin screen, in a real browse
 | `src/index.tsx` | Addresses, redirects, forms, sitemap, robots |
 | `src/admin.tsx` | The admin panel |
 | `src/rates.ts` | Bank of Tanzania reader |
+| `src/texts.ts` | Every short text, with its starting words |
 | `src/db.ts`, `src/seed.ts` | Database tables and starting text |
 | `src/views/` | Page layouts |
-| `public/assets/` | Styles and scripts |
+| `public/assets/` | Styles, scripts and the offline worker |
 
 ## Good to know
 
@@ -59,4 +71,4 @@ npm run test:site    # every page, link, form and admin screen, in a real browse
 - The site stores newsletter addresses and does not send email. Download the list from the admin panel and use an email service.
 - New messages appear in the admin panel. They are not forwarded by email.
 
-Barlow, by Jeremy Tribby, is used under the SIL Open Font License (`public/fonts/OFL.txt`).
+Figtree, by Erik Kennedy, is used under the SIL Open Font License (`public/fonts/OFL.txt`).

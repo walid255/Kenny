@@ -33,9 +33,12 @@ export type Enquiry = {
 export type Subscriber = { email: string; token: string; source: string; created_at: string; unsubscribed_at: string | null };
 export type User = { id: number; email: string; name: string; role: "owner" | "editor"; created_at: string };
 
+import type { Texts } from "./texts.ts";
+
 /** Everything the shared page frame needs. */
 export type Site = {
   settings: Settings;
+  t: Texts;
   base: string;
   path: string;
   version: string;

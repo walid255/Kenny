@@ -6,7 +6,8 @@ import { clientKey, currentUser, endSession, hashPassword, passwordProblem, same
 import { getLocations, getMedia, getPages, getRates, getSettings } from "./db.ts";
 import { CURRENCIES, formatRate, refreshRates } from "./rates.ts";
 import { formatDate, formatDateTime, intlPhone, isEmail, localDay, markdown, randomId, sha256, slugify } from "./util.ts";
-import { FAQ_GROUPS, TOPICS } from "./views/public.tsx";
+import { FAQ_KEYS } from "./views/public.tsx";
+import { linkProblem, makeTexts, TEXT_GROUPS, type TextKey } from "./texts.ts";
 import { Icon } from "./views/layout.tsx";
 
 type App = { Bindings: Env; Variables: { user: User } };
@@ -14,7 +15,7 @@ type Ctx = Context<App>;
 export const admin = new Hono<App>();
 
 const MENU = [
-  ["/admin", "Overview"], ["/admin/messages", "Messages"], ["/admin/counter-rates", "Counter rates"], ["/admin/pages", "Pages"], ["/admin/faq", "FAQ"],
+  ["/admin", "Overview"], ["/admin/messages", "Messages"], ["/admin/counter-rates", "Counter rates"], ["/admin/pages", "Pages"], ["/admin/text", "Site text"], ["/admin/faq", "FAQ"],
   ["/admin/advice", "Advice"], ["/admin/places", "Addresses"], ["/admin/photos", "Photos"], ["/admin/newsletter", "Newsletter"], ["/admin/links", "Campaign links"],
 ] as const;
 const OWNER_MENU = [["/admin/settings", "Settings"], ["/admin/staff", "Staff"]] as const;
@@ -78,7 +79,7 @@ const A = (p: { name: string; label: string; value?: string; rows?: number; hint
     {p.md && <div class="prose md-preview" data-preview-for={p.name} hidden></div>}</div>
 );
 const PhotoPick = ({ media, value }: { media: Media[]; value: string | null | undefined }) => (
-  <div class="field"><label for="photo_id">Photo</label><p class="small">{media.length ? "Shown on the page and when the link is shared." : <>Add one under <a href="/admin/photos">Photos</a> first.</>}</p>
+  <div class="field"><label for="photo_id">Photo</label><p class="small">{media.length ? "Shown on the page and when the link is shared. Legal pages, the FAQ, contacts and advice list use it only when shared." : <>Add one under <a href="/admin/photos">Photos</a> first.</>}</p>
     <select id="photo_id" name="photo_id"><option value="">No photo</option>{media.map((m) => <option value={m.id} selected={m.id === value}>{m.alt}</option>)}</select></div>
 );
 const Secret = ({ name, label, auto, hint }: { name: string; label: string; auto: string; hint?: string }) => (
@@ -164,16 +165,19 @@ admin.use("*", async (c, next) => {
   await next();
 });
 
+const topicName = (t: ReturnType<typeof makeTexts>) => (k: string) => t(`contact.topic_${k}` as TextKey) || k;
+
 admin.get("/", async (c) => {
   const [s, fresh, subs, view] = await Promise.all([
     getSettings(c.env.DB), rows<Enquiry>(c.env.DB.prepare("SELECT * FROM enquiries WHERE status = 'new' ORDER BY id DESC LIMIT 5")),
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM subscribers WHERE unsubscribed_at IS NULL").first<{ n: number }>(), getRates(c.env, c.executionCtx),
   ]);
+  const topics = topicName(makeTexts(s));
   const check = s._rates_check ? (JSON.parse(s._rates_check) as { at: string; ok: boolean; message: string }) : null;
   const missing = [["phone", "phone number"], ["whatsapp", "WhatsApp number"], ["email", "email address"], ["site_url", "website address (your domain)"], ["google_verification", "Google Search Console code"]].filter(([k]) => !s[k]);
   return show(c, "Overview", <>
     {missing.length > 0 && c.get("user").role === "owner" && <section class="panel"><h2>Still to fill in</h2><ul>{missing.map(([, label]) => <li>{label[0].toUpperCase() + label.slice(1)}</li>)}</ul><p>The site hides these until you add them. <a href="/admin/settings">Open settings</a></p></section>}
-    <section class="panel"><h2>New messages</h2>{fresh.length ? <ul class="plain">{fresh.map((m) => <li><a href={`/admin/messages#m${m.id}`}>{m.name}: {TOPICS[m.topic as keyof typeof TOPICS] ?? m.topic}</a> <span class="small">{formatDateTime(m.created_at)}</span></li>)}</ul> : <p>No new messages.</p>}</section>
+    <section class="panel"><h2>New messages</h2>{fresh.length ? <ul class="plain">{fresh.map((m) => <li><a href={`/admin/messages#m${m.id}`}>{m.name}: {topics(m.topic)}</a> <span class="small">{formatDateTime(m.created_at)}</span></li>)}</ul> : <p>No new messages.</p>}</section>
     <section class="panel"><h2>Bank of Tanzania rates</h2><p>Showing the table dated {view.tradeDate ? formatDate(view.tradeDate) : "(none)"}.</p>
       {check && <p class={check.ok ? "note good" : "note bad"}>{check.ok ? "Last check worked" : "Last check failed"} on {formatDateTime(check.at)}. {check.message}.</p>}
       <form method="post" action="/admin/rates-check"><button class="btn btn-plain">Check now</button></form></section>
@@ -182,13 +186,50 @@ admin.get("/", async (c) => {
 });
 admin.post("/rates-check", async (c) => { await refreshRates(c.env); return c.redirect("/admin?done=rates", 303); });
 
+/* Every short text on the site */
+
+const texts = async (c: Ctx) => makeTexts(await getSettings(c.env.DB));
+admin.get("/text", (c) => show(c, "Site text", <><p>Headings, buttons, menus, form labels and notices. Longer text is under <a href="/admin/pages">Pages</a>.</p>
+  <ul class="big-links">{Object.entries(TEXT_GROUPS).map(([k, g]) => <li><a href={`/admin/text/${k}`}>{g.title}</a><span class="small">{g.about}</span></li>)}</ul></>));
+const textForm = (c: Ctx, key: string, values: Record<string, string>, error?: string) => {
+  const g = TEXT_GROUPS[key];
+  return show(c, g.title, <><p>{g.about}</p><form method="post" class="form" data-unsaved>
+    {Object.entries(g.items).map(([k, d]) => d.kind ? <A name={k} label={d.label} value={values[k]} hint={d.hint} rows={d.kind === "list" ? Math.max(3, values[k].split("\n").length + 1) : 3} max={2000} /> : <T name={k} label={d.label} value={values[k]} hint={d.hint} />)}
+    <div class="row"><button class="btn">Save text</button><a href="/admin/text">All site text</a></div></form>
+    <form method="post" action={`/admin/text/${key}/reset`} data-confirm="Put back the original text?" data-confirm-text="Your changes in this section will be lost." data-confirm-yes="Put back"><button class="linkish danger">Put back the original text</button></form></>, error, error ? 422 : 200);
+};
+admin.get("/text/:group", async (c) => {
+  const key = c.req.param("group"), g = TEXT_GROUPS[key];
+  if (!g) return c.redirect("/admin/text");
+  const s = await getSettings(c.env.DB);
+  return textForm(c, key, Object.fromEntries(Object.entries(g.items).map(([k, d]) => [k, s[`t.${k}`] ?? d.value])));
+});
+admin.post("/text/:group", async (c) => {
+  const key = c.req.param("group"), g = TEXT_GROUPS[key];
+  if (!g) return c.redirect("/admin/text", 303);
+  const f = await c.req.parseBody();
+  const v = Object.fromEntries(Object.keys(g.items).map((k) => [k, str(f[k], 2000)]));
+  const problem = (key === "brand" && !v["brand.name"] ? "The site needs a name." : null) ?? Object.entries(g.items).map(([k, d]) => linkProblem(d, v[k])).find(Boolean);
+  if (problem) return textForm(c, key, v, problem);
+  await c.env.DB.batch(Object.entries(g.items).map(([k, d]) => v[k] === d.value
+    ? c.env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(`t.${k}`)
+    : c.env.DB.prepare("INSERT INTO settings VALUES (?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(`t.${k}`, v[k])));
+  return c.redirect(`/admin/text/${key}?done=saved`, 303);
+});
+admin.post("/text/:group/reset", async (c) => {
+  const g = TEXT_GROUPS[c.req.param("group")];
+  if (g) await c.env.DB.batch(Object.keys(g.items).map((k) => c.env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(`t.${k}`)));
+  return c.redirect(`/admin/text/${c.req.param("group")}?done=saved`, 303);
+});
+
 /* Messages */
 
 admin.get("/messages", async (c) => {
+  const topics = topicName(await texts(c));
   const list = await rows<Enquiry>(c.env.DB.prepare("SELECT * FROM enquiries ORDER BY status = 'done', id DESC LIMIT 300"));
   return show(c, "Messages", list.length ? list.map((m) => (
     <article class={`panel ${m.status}`} id={`m${m.id}`}>
-      <h2>{m.name}</h2><p class="small">{TOPICS[m.topic as keyof typeof TOPICS] ?? m.topic}. {formatDateTime(m.created_at)}.{m.source && ` Came from: ${m.source}.`}</p>
+      <h2>{m.name}</h2><p class="small">{topics(m.topic)}. {formatDateTime(m.created_at)}.{m.source && ` Came from: ${m.source}.`}</p>
       <p>{m.phone && <><a href={`tel:+${intlPhone(m.phone)}`}>{m.phone}</a> <a href={`https://wa.me/${intlPhone(m.phone)}`} rel="noopener" target="_blank">WhatsApp</a> </>}{m.email && <a href={`mailto:${m.email}`}>{m.email}</a>}</p>
       {m.plate && <p class="plate plate-s">{m.plate}</p>}<p class="pre">{m.message}</p>
       <div class="row"><form method="post" action={`/admin/messages/${m.id}/${m.status === "new" ? "done" : "new"}`}><button class="btn btn-plain">{m.status === "new" ? "Mark as answered" : "Mark as new"}</button></form>
@@ -249,7 +290,7 @@ const BODY_HINT = "Use the buttons for headings, lists and links.";
 const pageForm = async (c: Ctx, p: Page, error?: string) => show(c, `Edit: ${p.title}`, <form method="post" class="form" data-unsaved>
   <T name="title" label="Main heading" value={p.title} required max={120} /><A name="intro" label="Introduction" value={p.intro} rows={3} max={600} />
   <A name="body" label="Text" value={p.body} rows={22} md hint={BODY_HINT} />
-  {!["privacy-policy", "terms-of-service", "faq", "advice", "contacts", "services"].includes(p.slug) && <PhotoPick media={await getMedia(c.env.DB)} value={p.photo_id} />}
+  <PhotoPick media={await getMedia(c.env.DB)} value={p.photo_id} />
   <MetaFields v={p} /><div class="row"><button class="btn">Save page</button><a href={pageUrl(p.slug)} target="_blank">View page</a></div></form>, error, error ? 422 : 200);
 
 admin.get("/pages/:slug", async (c) => {
@@ -275,20 +316,21 @@ admin.post("/preview", async (c) => c.html(markdown(str((await c.req.parseBody()
 
 admin.get("/faq", async (c) => {
   const list = await rows<Faq>(c.env.DB.prepare("SELECT * FROM faqs ORDER BY category, position, id"));
-  return show(c, "FAQ", <><p><a class="btn" href="/admin/faq/new">Add a question</a></p>{Object.entries(FAQ_GROUPS).map(([k, label]) => <section><h2>{label}</h2><table class="grid"><thead><tr><th scope="col">Question</th><th scope="col">Order</th><th scope="col">On the site</th></tr></thead>
+  const t = await texts(c);
+  return show(c, "FAQ", <><p><a class="btn" href="/admin/faq/new">Add a question</a></p>{FAQ_KEYS.map((k) => <section><h2>{t(`faq.${k}`)}</h2><table class="grid"><thead><tr><th scope="col">Question</th><th scope="col">Order</th><th scope="col">On the site</th></tr></thead>
     <tbody>{list.filter((f) => f.category === k).map((f) => <tr><th scope="row"><a href={`/admin/faq/${f.id}`}>{f.question}</a></th><td>{f.position}</td><td>{f.published ? "Yes" : "Hidden"}</td></tr>)}</tbody></table></section>)}</>);
 });
-const faqForm = (c: Ctx, f: Partial<Faq>, error?: string) => show(c, f.id ? "Edit question" : "Add a question", <><form method="post" class="form" data-unsaved>
+const faqForm = async (c: Ctx, f: Partial<Faq>, error?: string) => { const t = await texts(c); return show(c, f.id ? "Edit question" : "Add a question", <><form method="post" class="form" data-unsaved>
   <T name="question" label="Question" value={f.question} required max={200} /><A name="answer" label="Answer" value={f.answer} required rows={7} md />
-  <div class="field"><label for="category">Group</label><select id="category" name="category">{Object.entries(FAQ_GROUPS).map(([k, l]) => <option value={k} selected={k === f.category}>{l}</option>)}</select></div>
+  <div class="field"><label for="category">Group</label><select id="category" name="category">{FAQ_KEYS.map((k) => <option value={k} selected={k === f.category}>{t(`faq.${k}`)}</option>)}</select></div>
   <T name="position" label="Order" type="number" value={f.position ?? 100} hint="Lower numbers come first." />
   <label class="check"><input type="checkbox" name="published" value="1" checked={f.published !== 0} /> Show on the site</label><div class="row"><button class="btn">Save question</button></div></form>
-  {f.id && <Delete action={`/admin/faq/${f.id}/delete`} what="this question" />}</>, error, error ? 422 : 200);
+  {f.id && <Delete action={`/admin/faq/${f.id}/delete`} what="this question" />}</>, error, error ? 422 : 200); };
 admin.get("/faq/new", (c) => faqForm(c, {}));
 admin.get("/faq/:id", async (c) => { const f = await c.env.DB.prepare("SELECT * FROM faqs WHERE id = ?").bind(id(c)).first<Faq>(); return f ? faqForm(c, f) : c.redirect("/admin/faq"); });
 admin.post("/faq/:id", async (c) => {
   const b = await c.req.parseBody();
-  const f = { id: id(c) || undefined, question: str(b.question, 200), answer: str(b.answer, 5000), category: str(b.category) in FAQ_GROUPS ? str(b.category) : "insurance", position: Number(b.position) || 0, published: b.published ? 1 : 0 };
+  const f = { id: id(c) || undefined, question: str(b.question, 200), answer: str(b.answer, 5000), category: (FAQ_KEYS as readonly string[]).includes(str(b.category)) ? str(b.category) : "insurance", position: Number(b.position) || 0, published: b.published ? 1 : 0 };
   if (!f.question || !f.answer) return faqForm(c, f, "Fill in the question and the answer.");
   await (f.id ? c.env.DB.prepare("UPDATE faqs SET question=?,answer=?,category=?,position=?,published=? WHERE id=?").bind(f.question, f.answer, f.category, f.position, f.published, f.id)
     : c.env.DB.prepare("INSERT INTO faqs (question,answer,category,position,published) VALUES (?,?,?,?,?)").bind(f.question, f.answer, f.category, f.position, f.published)).run();
@@ -401,6 +443,7 @@ admin.post("/photos/:key", async (c) => {
 admin.post("/photos/:key/delete", async (c) => {
   const key = c.req.param("key");
   await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM settings WHERE key IN ('logo_id', 'app_icon_id') AND value = ?").bind(key),
     ...["pages", "posts", "locations"].map((t) => c.env.DB.prepare(`UPDATE ${t} SET photo_id = NULL WHERE photo_id = ?`).bind(key)),
     c.env.DB.prepare("DELETE FROM media_files WHERE media_id = ?").bind(key), c.env.DB.prepare("DELETE FROM media WHERE id = ?").bind(key),
   ]);
@@ -450,13 +493,17 @@ const SETTINGS: [string, string, string, string?][] = [
   ["site_url", "Website address", "Your own domain, such as https://www.example.co.tz. Add it after the domain is connected in Cloudflare. Search engines are told that this is the real address.", "url"],
   ["google_verification", "Google Search Console code", "Choose the HTML tag method in Search Console and paste the tag or just its code."], ["bing_verification", "Bing Webmaster code", "Optional. Paste the tag or just its code."],
 ];
-const settingsForm = (c: Ctx, v: Record<string, string>, error?: string) => show(c, "Settings", <form method="post" class="form" data-unsaved><p>Anything left empty stays hidden on the site.</p>
-  {SETTINGS.map(([k, label, hint, type]) => <T name={k} label={label} hint={hint || undefined} type={type} value={v[k]} />)}<div class="row"><button class="btn">Save settings</button></div></form>, error, error ? 422 : 200);
+const settingsForm = async (c: Ctx, v: Record<string, string>, error?: string) => { const media = await getMedia(c.env.DB); return show(c, "Settings", <form method="post" class="form" data-unsaved><p>Anything left empty stays hidden on the site.</p>
+  {SETTINGS.map(([k, label, hint, type]) => <T name={k} label={label} hint={hint || undefined} type={type} value={v[k]} />)}
+  {([["logo_id", "Logo", "Leave on BK to use the logo that comes with the site. To use another, add it under Photos first."], ["app_icon_id", "App icon", "For people who install the site. Use a square picture at least 512 wide. Phones that already have the app may take a few days to change it."]] as const).map(([k, label, hint]) => (
+    <div class="field"><label for={k}>{label}</label><p class="small">{hint}</p><select id={k} name={k}><option value="">BK</option>{media.filter((m) => k === "logo_id" || (m.width === m.height && m.width >= 512)).map((m) => <option value={m.id} selected={m.id === v[k]}>{m.alt}</option>)}</select></div>))}
+  <div class="row"><button class="btn">Save settings</button></div></form>, error, error ? 422 : 200); };
 admin.get("/settings", async (c) => settingsForm(c, await getSettings(c.env.DB)));
 admin.post("/settings", async (c) => {
   const f = await c.req.parseBody();
   const v: Record<string, string> = {};
   for (const [k] of SETTINGS) v[k] = str(f[k]);
+  for (const k of ["logo_id", "app_icon_id"]) v[k] = str(f[k], 64);
   for (const k of ["google_verification", "bing_verification"]) v[k] = v[k].match(/content=["']([^"']+)["']/)?.[1] ?? v[k];
   let problem: string | null = null;
   for (const [k, label, , type] of SETTINGS) {
@@ -468,7 +515,7 @@ admin.post("/settings", async (c) => {
   if (/[<>"\s]/.test(v.google_verification + v.bing_verification)) problem = "The verification code should be one unbroken code, or the full tag.";
   if (problem) return settingsForm(c, v, problem);
   if (v.site_url) v.site_url = new URL(v.site_url).origin.replace(/^http:/, "https:");
-  await c.env.DB.batch(SETTINGS.map(([k]) => c.env.DB.prepare("INSERT INTO settings VALUES (?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v[k])));
+  await c.env.DB.batch(Object.keys(v).map((k) => c.env.DB.prepare("INSERT INTO settings VALUES (?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2").bind(k, v[k])));
   return c.redirect("/admin/settings?done=saved", 303);
 });
 

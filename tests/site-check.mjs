@@ -87,7 +87,7 @@ try {
   await check("converter works both ways", async () => {
     await page.goto(`${BASE}/services/currency-exchange`);
     assert.equal(await page.textContent("[data-answer]"), "100 USD is about 270,000 shillings");
-    await page.check('input[value="sell"]'); await page.fill("#conv-amount", "272,700");
+    await page.click(".switch label >> nth=1"); await page.fill("#conv-amount", "272,700");
     assert.equal(await page.textContent("[data-answer]"), "272,700 shillings is about 100.00 USD");
     await page.fill("#conv-amount", "abc"); assert.match(await page.textContent("[data-answer]"), /Type an amount/);
   });
@@ -102,7 +102,7 @@ try {
   await check("skip link, back to top and copy button", async () => {
     await page.goto(`${BASE}/about-us`); await page.keyboard.press("Tab"); assert.equal(await page.evaluate(() => document.activeElement.className), "skip"); await page.keyboard.press("Enter"); assert.equal(await page.evaluate(() => document.activeElement.id), "main");
     await page.evaluate(() => scrollTo({ top: 1500, behavior: "instant" })); await page.waitForSelector("[data-to-top]:visible"); await page.click("[data-to-top]"); await page.waitForFunction(() => scrollY === 0);
-    await page.click("[data-copy] >> nth=0"); await page.waitForSelector(".toast.on"); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Right next to GSM/);
+    await page.click("[data-copy] >> nth=0"); await page.waitForSelector(".toast.on"); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Opposite the GSM car yard/);
   });
   await check("search finds pages, rates and Swahili words", async () => {
     await page.click("[data-open-search]"); await page.fill("#quick-q", "theft"); await page.waitForSelector("[data-results] a"); await page.keyboard.press("Escape");
@@ -112,7 +112,7 @@ try {
   });
   await check("FAQ links open the answer", async () => { await page.goto(`${BASE}/faq#q9`); assert.ok(await page.evaluate(() => document.getElementById("q9").open)); await page.click("[data-open-all]"); assert.ok(await page.evaluate(() => [...document.querySelectorAll(".faqs details")].every((d) => d.open))); });
   await check("contact form explains mistakes and keeps the text", async () => {
-    await page.goto(`${BASE}/`); await page.fill("#plate", "t123abc"); await page.click(".plate-form .btn"); assert.equal(await page.inputValue("#plate"), "T 123 ABC");
+    await page.goto(`${BASE}/`); assert.ok(!(await page.isVisible("#plate"))); await page.focus("#tab-money"); await page.keyboard.press("ArrowRight"); await page.fill("#plate", "t123abc"); await page.click(".plate-form .btn"); assert.equal(await page.inputValue("#plate"), "T 123 ABC");
     await page.fill("#msg", "I need a quote."); await page.click(".form .btn"); assert.match(await page.textContent(".form"), /Enter your name/); assert.equal(await page.inputValue("#msg"), "I need a quote.");
     await page.fill("#name", "Asha <b>Juma</b>"); await page.fill("#phone", "0712 345 678"); await page.click(".form .btn"); assert.match(await page.textContent(".sent"), /has been sent/);
   });
@@ -125,6 +125,21 @@ try {
   for (const colorScheme of ["light", "dark"]) await check(`accessibility audit, ${colorScheme}`, async () => { const c = await browser.newContext({ colorScheme, bypassCSP: true, reducedMotion: "reduce" }); const p = await c.newPage(); const bad = []; for (const path of paths) { await p.goto(BASE + path); try { await audit(p, path); } catch (e) { bad.push(e.message); } } await c.close(); assert.equal(bad.join("\n"), ""); });
   await check("nothing runs off the side from 320 to 1920 wide", async () => { const c = await browser.newContext(); const p = await c.newPage(); const bad = []; for (const path of paths) { await p.goto(BASE + path); for (const width of [320, 390, 768, 1024, 1920]) { await p.setViewportSize({ width, height: 800 }); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(`${path} ${width}`); } } await c.close(); assert.deepEqual(bad, []); });
   await check("mobile menu opens and leads somewhere", async () => { const c = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p = await c.newPage(); await p.goto(BASE); assert.ok(!(await p.isVisible("#menu"))); await p.click(".menu-button"); await p.click("#menu >> text=Services"); assert.equal(new URL(p.url()).pathname, "/services"); await c.close(); });
+
+  /* Installed app */
+  await check("app can be installed", async () => {
+    const m = await (await fetch(`${BASE}/site.webmanifest`)).json(); assert.equal(m.name, "BK Investment"); assert.equal(m.display, "standalone");
+    for (const i of m.icons) { const r = await fetch(BASE + i.src), b = Buffer.from(await r.arrayBuffer()); assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes, i.src); }
+    const c = await browser.newContext(); const p = await c.newPage(); await p.goto(BASE); const s = await c.newCDPSession(p); assert.deepEqual((await s.send("Page.getInstallabilityErrors")).installabilityErrors.filter((e) => e.errorId !== "in-incognito"), []); await c.close();
+  });
+  await check("app works without internet, and keeps nothing private", async () => {
+    const c = await browser.newContext(); const p = await c.newPage(); await p.goto(BASE); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller);
+    await p.goto(`${BASE}/about-us?utm_source=x`); await p.goto(`${BASE}/admin/login`); await p.waitForTimeout(300);
+    const kept = await p.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat()); assert.ok(kept.some((u) => u.endsWith("/about-us"))); assert.ok(!kept.some((u) => new URL(u).pathname.startsWith("/admin") || u.includes("utm_")));
+    await c.setOffline(true);
+    await p.goto(`${BASE}/services/currency-exchange`); assert.match(await p.textContent(".rates"), /2,700\.00/); assert.ok(await p.isVisible("[data-offline]")); assert.match(await p.textContent("[data-answer]"), /270,000/); assert.equal(await p.evaluate(() => document.fonts.check("16px Figtree")), true);
+    await p.goto(`${BASE}/about-us`); assert.match(await p.textContent("h1"), /./); await p.goto(`${BASE}/terms-of-service`); assert.match(await p.textContent("h1"), /offline|internet|connect/i); await c.close();
+  });
 
   /* Admin */
   const main = () => page.textContent("main");
@@ -162,6 +177,23 @@ try {
     await page.goto(`${BASE}/admin/counter-rates`); await page.fill('[name="buy_USD"]', "2,690"); await page.fill('[name="sell_USD"]', "2600"); await page.click("text=Show these today"); assert.match(await main(), /Nothing has changed/);
     await page.fill('[name="buy_USD"]', "2690"); await page.fill('[name="sell_USD"]', "2740"); await page.click("text=Show these today"); assert.match(await main(), /are on the site/); const t = await (await fetch(`${BASE}/services/currency-exchange`)).text(); assert.match(t, /We buy today/); assert.match(t, /2,690\.00/);
   });
+  await check("every short text can be changed and put back", async () => {
+    await page.goto(`${BASE}/admin/text`); const groups = await page.$$eval("main .big-links a", (a) => a.map((x) => x.getAttribute("href"))); assert.ok(groups.length >= 8);
+    const before = await (await fetch(BASE)).text();
+    for (const g of groups) { await page.goto(BASE + g); await page.click("text=Save text"); assert.match(await main(), /Saved/, g); }
+    assert.equal((await (await fetch(BASE)).text()), before, "saving without changes must change nothing");
+    await page.goto(`${BASE}/admin/text/brand`); await page.fill('[name="brand.name"]', "BK <Test>"); await page.fill('[name="menu.links"]', "Start | /\nPrices | /rates"); await page.click("text=Save text");
+    const t = await (await fetch(BASE)).text(); assert.match(t, /<b>BK &lt;Test&gt;<\/b>/); assert.match(t, />Prices<\/a>/); assert.equal((await (await fetch(`${BASE}/site.webmanifest`)).json()).name, "BK <Test>");
+    await page.fill('[name="menu.links"]', "Bad | javascript:alert(1)"); await page.click("text=Save text"); assert.ok(await page.isVisible(".error-top")); assert.ok(!(await (await fetch(BASE)).text()).includes("javascript:"));
+    await page.goto(`${BASE}/admin/text/brand`); await page.click(".linkish.danger"); await page.click("[data-yes]"); await page.waitForURL(/done=/); assert.match(await (await fetch(BASE)).text(), /<b>BK Investment<\/b>/);
+  });
+  await check("the logo and app icon can be replaced", async () => {
+    const png = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.fillStyle = "#a00"; g.beginPath(); g.arc(256, 256, 200, 0, 7); g.fill(); return c.toDataURL("image/png").split(",")[1]; });
+    await page.goto(`${BASE}/admin/photos`); await page.setInputFiles("#file", { name: "l.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") }); await page.fill("#alt", "New logo"); await page.click("[data-photo-form] .btn"); await page.waitForURL(/done=saved/);
+    await page.goto(`${BASE}/admin/settings`); await page.selectOption("#logo_id", { label: "New logo" }); await page.selectOption("#app_icon_id", { label: "New logo" }); await page.click("text=Save settings");
+    assert.match(await (await fetch(BASE)).text(), /class="logo" src="\/media\/new-logo/); assert.match((await (await fetch(`${BASE}/site.webmanifest`)).json()).icons[0].src, /new-logo/);
+    await page.goto(`${BASE}/admin/photos`); await page.click(".linkish.danger"); await page.click("[data-yes]"); await page.waitForURL(/done=deleted/); assert.match(await (await fetch(BASE)).text(), /<svg class="logo"/); assert.match((await (await fetch(`${BASE}/site.webmanifest`)).json()).icons[0].src, /icon-192/);
+  });
   await check("settings fill in contact details everywhere", async () => {
     await page.goto(`${BASE}/admin/settings`); await page.fill("#whatsapp", "0712 000 000"); await page.fill("#phone", "0712 000 000"); await page.fill("#site_url", "https://www.example.co.tz/"); await page.fill("#google_verification", '<meta name="google-site-verification" content="abc123" />'); await page.click("text=Save settings"); assert.match(await main(), /Saved/);
     const t = await (await fetch(`${BASE}/contacts`)).text(); for (const want of ["https://wa.me/255712000000", "tel:+255712000000", 'name="google-site-verification" content="abc123"', 'rel="canonical" href="https://www.example.co.tz/contacts"', '"telephone":"+255712000000"']) assert.ok(t.includes(want), want);
@@ -171,7 +203,7 @@ try {
     await page.goto(`${BASE}/admin/staff`); await page.fill("form.panel #name", "Editor"); await page.fill("form.panel #email", "editor@example.com"); await page.fill("#password", "another good phrase"); await page.click("text=Add person >> nth=-1"); assert.match(await main(), /editor@example\.com/);
     const c = await browser.newContext(); const p = await c.newPage(); await p.goto(`${BASE}/admin/login`); await p.fill("#email", "editor@example.com"); await p.fill("#password", "another good phrase"); await p.click(".form > .btn"); assert.equal(await p.textContent("h1"), "Overview"); await p.goto(`${BASE}/admin/settings`); assert.equal(await p.textContent("h1"), "Overview"); await c.close();
   });
-  await check("accessibility audit, admin", async () => { const c = await browser.newContext({ bypassCSP: true, storageState: await ctx.storageState() }); const p = await c.newPage(); const bad = []; for (const path of ["/admin", "/admin/messages", "/admin/counter-rates", "/admin/pages/home", "/admin/advice/1", "/admin/faq", "/admin/places/1", "/admin/photos", "/admin/links", "/admin/settings", "/admin/staff", "/admin/account"]) { await p.goto(BASE + path); if (shots) await p.screenshot({ path: `${shots}/adm${path.replace(/\W/g, "_")}.png`, fullPage: true }); try { await audit(p, path); } catch (e) { bad.push(e.message); } } await c.close(); assert.equal(bad.join("\n"), ""); });
+  await check("accessibility audit, admin", async () => { const c = await browser.newContext({ bypassCSP: true, storageState: await ctx.storageState() }); const p = await c.newPage(); const bad = []; for (const path of ["/admin", "/admin/messages", "/admin/counter-rates", "/admin/text", "/admin/text/home", "/admin/pages/home", "/admin/advice/1", "/admin/faq", "/admin/places/1", "/admin/photos", "/admin/links", "/admin/settings", "/admin/staff", "/admin/account"]) { await p.goto(BASE + path); if (shots) await p.screenshot({ path: `${shots}/adm${path.replace(/\W/g, "_")}.png`, fullPage: true }); try { await audit(p, path); } catch (e) { bad.push(e.message); } } await c.close(); assert.equal(bad.join("\n"), ""); });
   await check("a failed check keeps the last good rates", async () => { bankPage = "<h1>Down</h1>"; await page.goto(`${BASE}/admin`); await page.click("text=Check now"); assert.match(await main(), /Last check failed/); assert.match(await (await fetch(`${BASE}/services`)).text(), /2,700\.00/); });
   await check("signing out closes the admin", async () => { await page.click("text=Sign out"); await page.goto(`${BASE}/admin`); assert.equal(new URL(page.url()).pathname, "/admin/login"); });
   await check("no script errors on any page", () => assert.deepEqual(errors, []));

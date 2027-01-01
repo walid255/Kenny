@@ -100,7 +100,7 @@
         try {
           const hits = await (await fetch(`/api/search?q=${encodeURIComponent(q)}`)).json();
           if (turn !== latest) return;
-          if (!hits.length) { const p = document.createElement("p"); p.textContent = "Nothing found. Try one word, such as theft or dollar."; out.replaceChildren(p); return; }
+          if (!hits.length) { const p = document.createElement("p"); p.textContent = searchBox.dataset.none; out.replaceChildren(p); return; }
           const ul = document.createElement("ul");
           for (const h of hits) {
             const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("span");
@@ -127,7 +127,7 @@
     all.addEventListener("click", () => {
       const open = items.some((d) => !d.open);
       for (const d of items) d.open = open;
-      all.textContent = open ? "Close all answers" : "Open all answers";
+      all.textContent = open ? all.dataset.closeAll : all.dataset.openAll;
     });
   }
 
@@ -138,10 +138,10 @@
   const work = () => {
     const n = Number(amount.value.replace(/[,\s]/g, ""));
     const side = conv.elements.side.value, opt = code.selectedOptions[0];
-    if (!(n > 0) || n > 1e12) { answer.textContent = "Type an amount in numbers."; return; }
+    if (!(n > 0) || n > 1e12) { answer.textContent = conv.dataset.empty; return; }
     answer.textContent = side === "buy"
-      ? `${figure(n, n % 1 ? 2 : 0)} ${opt.value} is about ${figure(n * opt.dataset.buy, 0)} shillings`
-      : `${figure(n, n % 1 ? 2 : 0)} shillings is about ${figure(n / opt.dataset.sell, 2)} ${opt.value}`;
+      ? `${figure(n, n % 1 ? 2 : 0)} ${opt.value} ${conv.dataset.about} ${figure(n * opt.dataset.buy, 0)} ${conv.dataset.word}`
+      : `${figure(n, n % 1 ? 2 : 0)} ${conv.dataset.word} ${conv.dataset.about} ${figure(n / opt.dataset.sell, 2)} ${opt.value}`;
   };
   if (conv) {
     conv.hidden = false;
@@ -184,6 +184,46 @@
     };
     setInterval(refresh, 6e4);
     document.addEventListener("visibilitychange", refresh);
+  }
+
+  /* Quick tools on the home page */
+  for (const box of $$("[data-tabs]")) {
+    const tabs = $$("[role=tab]", box);
+    const show = (tab) => { for (const t of tabs) {
+      const on = t === tab, pane = document.getElementById(t.getAttribute("aria-controls"));
+      t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1;
+      pane.hidden = !on; pane.setAttribute("role", "tabpanel"); pane.setAttribute("aria-labelledby", t.id);
+    } };
+    $("[role=tablist]", box).hidden = false;
+    box.classList.add("tabbed");
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => show(t));
+      t.addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        show(next); next.focus();
+      });
+    });
+    show(conv ? tabs[0] : tabs[1]);
+  }
+
+  /* Installed app, and use without internet */
+  if ("serviceWorker" in navigator && !location.pathname.startsWith("/admin")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const offline = $("[data-offline]");
+  if (offline) {
+    const check = () => { offline.hidden = navigator.onLine; };
+    addEventListener("online", check); addEventListener("offline", check); check();
+  }
+  const install = $("[data-install]");
+  if (install) {
+    let ask = null;
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e; install.hidden = false; });
+    addEventListener("appinstalled", () => { install.hidden = true; });
+    install.addEventListener("click", async () => { if (!ask) return; const a = ask; ask = null; install.hidden = true; await a.prompt(); });
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios && !navigator.standalone) $("[data-install-ios]").hidden = false;
   }
 
   /* Contact form: the plate number matters only for vehicles */

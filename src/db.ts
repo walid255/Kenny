@@ -32,7 +32,18 @@ const MIGRATIONS: string[][] = [
     `CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at TEXT NOT NULL)`,
     `CREATE TABLE throttle (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL)`,
   ],
+  [], // The BK Investment name. See renameStatements.
 ];
+
+/** Brings text that nobody has edited up to date in a database made before the site was named BK Investment. */
+function renameStatements(db: D1Database) {
+  return [
+    ...seed.pages.map((p) => db.prepare("UPDATE pages SET title=?,intro=?,body=?,meta_title=?,meta_description=? WHERE slug=? AND updated_at=?").bind(p.title, p.intro, p.body, p.meta_title, p.meta_description, p.slug, seed.SEED_DATE)),
+    ...seed.posts.map((p) => db.prepare("UPDATE posts SET meta_title=?,meta_description=? WHERE slug=? AND updated_at=?").bind(p.meta_title, p.meta_description, p.slug, seed.SEED_DATE)),
+    db.prepare("UPDATE locations SET directions=? WHERE directions=?").bind(seed.locations[0].directions, "Right next to GSM. Both counters share the same address."),
+    ...seed.faqs.filter(([, q]) => q === "Where exactly are you?").map(([, q, a]) => db.prepare("UPDATE faqs SET answer=? WHERE question=? AND answer LIKE '%right next to GSM%'").bind(a, q)),
+  ];
+}
 
 function seedStatements(db: D1Database) {
   const at = seed.SEED_DATE;
@@ -63,6 +74,7 @@ async function migrate(db: D1Database) {
         db.prepare("INSERT INTO schema_steps (step) VALUES (?)").bind(step),
         ...MIGRATIONS[step].map((sql) => db.prepare(sql.replace(/\s+/g, " "))),
         ...(step === 0 ? seedStatements(db) : []),
+        ...(step === 1 ? renameStatements(db) : []),
       ]);
     } catch (e) {
       const claimed = await db.prepare("SELECT 1 FROM schema_steps WHERE step = ?").bind(step).first();

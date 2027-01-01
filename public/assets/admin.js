@@ -76,10 +76,12 @@
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       let file = await blob(canvas, "image/webp", 0.78);
-      if (file.type !== "image/webp") file = await blob(canvas, "image/jpeg", 0.8); // Older Safari cannot write WebP.
+      if (file.type !== "image/webp") { // Older Safari cannot write WebP, and JPEG needs a solid background.
+        ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        file = await blob(canvas, "image/jpeg", 0.8);
+      }
       return { file, width: canvas.width, height: canvas.height };
     };
     photo.addEventListener("submit", async (e) => {
