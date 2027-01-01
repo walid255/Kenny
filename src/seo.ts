@@ -29,11 +29,12 @@ const sameAs = (site: Site) => ["facebook", "instagram", "tiktok"].map((k) => si
 /** One entry per business, because search engines list the insurance office and each bureau separately. */
 export function businesses(site: Site, locations: Location[]): Json[] {
   const { base, settings } = site;
+  const parent = { "@id": `${base}/#organization` };
   return locations.flatMap((l) => {
     const phone = l.phone || settings.phone;
     const hours = openingHours(l.hours);
     const shared: Json = {
-      address: place(l), url: `${base}/contacts#${l.slug}`, areaServed: "Kigamboni, Dar es Salaam",
+      parentOrganization: parent, address: place(l), url: `${base}/contacts#${l.slug}`, areaServed: "Kigamboni, Dar es Salaam",
       image: l.photo_id ? `${base}/media/${l.photo_id}` : `${base}/og/contacts.jpg`,
       ...(phone ? { telephone: `+${intlPhone(phone)}` } : {}), ...(settings.email ? { email: settings.email } : {}),
       ...(hours.length ? { openingHours: hours } : {}), ...(l.map_url ? { hasMap: l.map_url } : {}),
@@ -50,8 +51,14 @@ export function businesses(site: Site, locations: Location[]): Json[] {
   });
 }
 
+export const organization = (site: Site): Json => ({
+  "@type": "Organization", "@id": `${site.base}/#organization`, name: site.t("brand.name"), url: `${site.base}/`, description: site.t("brand.description"),
+  logo: site.settings.logo_id ? `${site.base}/media/${site.settings.logo_id}` : `${site.base}/icon-512.png`,
+  ...(sameAs(site).length ? { sameAs: sameAs(site) } : {}),
+});
+
 export const website = (site: Site): Json => ({
-  "@type": "WebSite", "@id": `${site.base}/#website`, url: `${site.base}/`, name: SITE_NAME, inLanguage: "en-TZ",
+  "@type": "WebSite", "@id": `${site.base}/#website`, url: `${site.base}/`, name: site.t("brand.name"), inLanguage: "en-TZ",
   potentialAction: { "@type": "SearchAction", target: `${site.base}/search?q={search_term_string}`, "query-input": "required name=search_term_string" },
 });
 
@@ -69,8 +76,6 @@ export const article = (site: Site, p: Post): Json => ({
   "@type": "Article", headline: p.title, description: p.meta_description, datePublished: p.published_at, dateModified: p.updated_at,
   mainEntityOfPage: `${site.base}/advice/${p.slug}`, inLanguage: "en",
   image: p.photo_id ? `${site.base}/media/${p.photo_id}` : `${site.base}/og/advice.jpg`,
-  author: { "@type": "Organization", name: SITE_NAME, url: `${site.base}/about-us` },
-  publisher: { "@type": "Organization", name: SITE_NAME, url: `${site.base}/` },
+  author: { "@type": "Organization", name: site.t("brand.name"), url: `${site.base}/about-us` },
+  publisher: { "@type": "Organization", name: site.t("brand.name"), url: `${site.base}/` },
 });
-
-export const SITE_NAME = "Kenny Lian Insurance and ZENA Bureau de Change";

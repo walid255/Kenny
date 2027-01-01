@@ -4,6 +4,7 @@ import { ensureSchema, getFaqs, getLocations, getMedia, getPage, getPages, getPo
 import { refreshRates } from "./rates.ts";
 import { clientKey, currentUser, withinLimit } from "./auth.ts";
 import { escapeHtml, isEmail, randomId, tidyPlate } from "./util.ts";
+import { makeTexts } from "./texts.ts";
 import { search } from "./search.ts";
 import { admin } from "./admin.tsx";
 import * as V from "./views/public.tsx";
@@ -61,7 +62,7 @@ async function loadSite(c: Context<App>): Promise<Site> {
   const own = settings.site_url?.replace(/\/+$/, "");
   const pick = (cat: string, n: number): Faq[] => faqs.filter((f) => f.category === cat).slice(0, n);
   return {
-    settings, base: own || url.origin, path: url.pathname, version: (c.env.VERSION?.id ?? "dev").slice(0, 8),
+    settings, t: makeTexts(settings), base: own || url.origin, path: url.pathname, version: (c.env.VERSION?.id ?? "dev").slice(0, 8),
     // The workers.dev test address stays out of search results.
     noindex: url.hostname.endsWith(".workers.dev"),
     helpFaqs: [...pick("insurance", 2), ...pick("exchange", 2), ...pick("visit", 1)],
@@ -109,7 +110,7 @@ app.get("/terms-of-service", page("terms-of-service", async (_c, site, p) => <V.
 
 /* Contact form */
 
-const topicOf = (v: unknown) => (typeof v === "string" && v in V.TOPICS ? v : "other");
+const topicOf = (v: unknown) => (typeof v === "string" && (V.TOPIC_KEYS as readonly string[]).includes(v) ? v : "other");
 
 app.get("/contacts", page("contacts", async (c, site, p) => (
   <V.ContactPage site={site} page={p} locations={await getLocations(c.env.DB)} errors={{}} sent={c.req.query("sent") === "1"}
@@ -149,8 +150,8 @@ app.post("/newsletter", async (c) => {
   const email = text(f.email, 254).toLowerCase();
   const site = await loadSite(c);
   const done = (title: string, body: string, status: 200 | 422 | 429 = 200) =>
-    c.html(<V.MessagePage site={site} title={title} text={body} metaTitle="Newsletter | Kenny Lian & ZENA"><p><a class="btn" href="/advice">Read our advice</a></p></V.MessagePage>, status);
-  const thanks = () => done("You are on the list", "We will send the newsletter to the address you gave. Every issue has an unsubscribe link.");
+    c.html(<V.MessagePage site={site} title={title} text={body} topic="Newsletter"><p><a class="btn" href="/advice">Read our advice</a></p></V.MessagePage>, status);
+  const thanks = () => done(site.t("news.done_title"), site.t("news.done_text"));
   if (text(f.website, 10)) return thanks();
   if (!isEmail(email)) return done("That email address does not look right", "Go back and check it. It should look like name@example.com.", 422);
   if (!(await withinLimit(c.env.DB, `news:${await clientKey(c)}`, 5, 60))) return done("Please wait a little", "There have been several signups from your network in the last hour. Try again later.", 429);
@@ -164,15 +165,15 @@ app.post("/newsletter", async (c) => {
 app.get("/unsubscribe/:token", async (c) => {
   const site = await loadSite(c);
   const row = await c.env.DB.prepare("SELECT email, unsubscribed_at FROM subscribers WHERE token = ?").bind(c.req.param("token")).first<{ email: string; unsubscribed_at: string | null }>();
-  if (!row || row.unsubscribed_at) return c.html(<V.MessagePage site={site} metaTitle="Unsubscribe | Kenny Lian & ZENA" title="You are not on the list" text="This address does not receive our newsletter, so there is nothing more to do." />);
+  if (!row || row.unsubscribed_at) return c.html(<V.MessagePage site={site} topic="Unsubscribe" title="You are not on the list" text="This address does not receive our newsletter, so there is nothing more to do." />);
   return c.html(
-    <V.MessagePage site={site} metaTitle="Unsubscribe | Kenny Lian & ZENA" title="Stop the newsletter?" text={`We will no longer send it to ${row.email}.`}>
+    <V.MessagePage site={site} topic="Unsubscribe" title="Stop the newsletter?" text={`We will no longer send it to ${row.email}.`}>
       <form method="post"><button class="btn">Unsubscribe</button></form>
     </V.MessagePage>);
 });
 app.post("/unsubscribe/:token", async (c) => {
   await c.env.DB.prepare("UPDATE subscribers SET unsubscribed_at = ? WHERE token = ? AND unsubscribed_at IS NULL").bind(new Date().toISOString(), c.req.param("token")).run();
-  return c.html(<V.MessagePage site={await loadSite(c)} metaTitle="Unsubscribe | Kenny Lian & ZENA" title="You have been unsubscribed" text="You will not receive the newsletter again unless you sign up." />);
+  return c.html(<V.MessagePage site={await loadSite(c)} topic="Unsubscribe" title="You have been unsubscribed" text="You will not receive the newsletter again unless you sign up." />);
 });
 
 /* Search and live rates */
@@ -204,11 +205,38 @@ app.get("/media/:id", async (c) => {
   return res;
 });
 
+/* Installed app */
+
+app.get("/site.webmanifest", async (c) => {
+  const { t, settings, media } = await loadSite(c);
+  const own = settings.app_icon_id ? media.get(settings.app_icon_id) : undefined;
+  const icons = own
+    ? [{ src: `/media/${own.id}`, sizes: `${own.width}x${own.height}`, type: own.mime, purpose: "any" }]
+    : [{ src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }];
+  return c.body(JSON.stringify({
+    id: "/", name: t("brand.name"), short_name: t("brand.name").slice(0, 14).trim(), description: t("brand.description"), lang: "en",
+    start_url: "/?utm_source=app", scope: "/", display: "standalone", background_color: "#06363d", theme_color: "#06363d", categories: ["finance", "business"], icons,
+    shortcuts: [
+      { name: t("tabs.rates"), url: "/services/currency-exchange", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: t("home.vehicle_button"), url: "/contacts?topic=insurance", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+    ],
+  }), 200, { "Content-Type": "application/manifest+json" });
+});
+// The version is written into the file so that a new release makes every device fetch the new files.
+app.get("/sw.js", (c) => {
+  const v = (c.env.VERSION?.id ?? "dev").slice(0, 8);
+  return c.body(`const VERSION = "${v}";\nimportScripts("/assets/worker.js?v=${v}");\n`, 200, { "Content-Type": "text/javascript; charset=utf-8" });
+});
+app.get("/offline", async (c) => {
+  const site = await loadSite(c);
+  return c.html(<V.MessagePage site={site} title={site.t("offline.title")} text={site.t("offline.text")} topic="Offline"><p><a class="btn" href="/">{site.t("tabs.home")}</a></p></V.MessagePage>);
+});
+
 /* For search engines */
 
 app.get("/robots.txt", async (c) => {
   const site = await loadSite(c);
-  return c.text(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\nDisallow: /unsubscribe/\n\nSitemap: ${site.base}/sitemap.xml\n`);
+  return c.text(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\nDisallow: /unsubscribe/\nDisallow: /offline\n\nSitemap: ${site.base}/sitemap.xml\n`);
 });
 
 app.get("/sitemap.xml", async (c) => {
@@ -229,7 +257,7 @@ app.route("/admin", admin);
 app.notFound(async (c) => c.html(<V.NotFoundPage site={await loadSite(c as Context<App>)} />, 404));
 app.onError((err, c) => {
   console.error(err);
-  return c.html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Something went wrong | Kenny Lian &amp; ZENA</title><link rel="stylesheet" href="/assets/site.css"><main class="wrap page-top message"><h1>This page could not be loaded</h1><p class="lead">The fault is on our side. Wait a minute and load the page again.</p><p><a class="btn" href="/">Home page</a></p></main></html>`, 500);
+  return c.html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Something went wrong</title><link rel="stylesheet" href="/assets/site.css"><main class="wrap page-top message"><h1>This page could not be loaded</h1><p class="lead">The fault is on our side. Wait a minute and load the page again.</p><p><a class="btn" href="/">Home page</a></p></main></html>`, 500);
 });
 
 export default {

@@ -15,7 +15,6 @@ export const CURRENCIES: Record<string, string> = {
   MZM: "Mozambican metical",
 };
 const ORDER = Object.keys(CURRENCIES);
-export const MAIN_CODES = ["USD", "EUR", "GBP", "KES", "AED", "CNY"];
 
 export type ParsedRate = Omit<Rate, "fetched_at">;
 

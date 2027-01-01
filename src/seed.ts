@@ -8,15 +8,15 @@ export const pages = [
   {
     slug: "home",
     title: "Car insurance and money exchange in Kigamboni",
-    intro: "Kenny Lian Insurance and ZENA Bureau de Change share one address at SIDO, right next to GSM. GAMBINO Bureau de Change is at Kisiwani industrial area, opposite Mkwabi supermarket.",
+    intro: "BK Investment runs Kenny Lian Insurance and ZENA Bureau de Change at SIDO, next to GSM, and GAMBINO Bureau de Change at Kisiwani, opposite Mkwabi supermarket.",
     body: "",
-    meta_title: "Car insurance and bureau de change in Kigamboni | Kenny Lian & ZENA",
-    meta_description: "Insure your vehicle with Kenny Lian Insurance and change money at ZENA or GAMBINO Bureau de Change in Kigamboni, Dar es Salaam. See today's Bank of Tanzania rates.",
+    meta_title: "Car insurance and bureau de change in Kigamboni | BK Investment",
+    meta_description: "Insure your vehicle and change money in Kigamboni, Dar es Salaam, at Kenny Lian Insurance, ZENA and GAMBINO. See today's Bank of Tanzania rates.",
   },
   {
     slug: "about-us",
     title: "One owner, two trades, three counters",
-    intro: "Kenny Lian Insurance, ZENA Bureau de Change and GAMBINO Bureau de Change belong to the same owner, and all three are in Kigamboni.",
+    intro: "BK Investment is the name behind Kenny Lian Insurance, ZENA Bureau de Change and GAMBINO Bureau de Change. All three are in Kigamboni and belong to the same owner.",
     body: `## Kenny Lian Insurance
 
 Kenny Lian is an insurance agent. Most of the work is motor vehicle insurance: helping drivers choose between third party and comprehensive cover, preparing the paperwork, and explaining what to do when something goes wrong on the road.
@@ -40,15 +40,15 @@ GAMBINO is the second exchange counter, at Kisiwani industrial area opposite Mkw
 - You leave with a receipt for every exchange and every premium.
 
 If something on this site is unclear or out of date, [tell us](/contacts) and we will correct it.`,
-    meta_title: "About Kenny Lian Insurance, ZENA and GAMBINO | Kigamboni",
-    meta_description: "Who runs Kenny Lian Insurance, ZENA Bureau de Change and GAMBINO Bureau de Change, what each counter does, and where each one is in Kigamboni.",
+    meta_title: "About BK Investment: Kenny Lian, ZENA and GAMBINO",
+    meta_description: "BK Investment is the name behind Kenny Lian Insurance, ZENA and GAMBINO Bureau de Change. See what each counter does and where it is in Kigamboni.",
   },
   {
     slug: "services",
     title: "Motor insurance and currency exchange",
     intro: "Two services at two addresses. Insurance is at SIDO. You can change money at SIDO and at Kisiwani.",
     body: "",
-    meta_title: "Services and live Bank of Tanzania rates | Kenny Lian & ZENA",
+    meta_title: "Services and live Bank of Tanzania rates | BK Investment",
     meta_description: "Motor vehicle insurance and currency exchange in Kigamboni, with the latest Bank of Tanzania buying and selling rates and a shilling converter.",
   },
   {
@@ -75,7 +75,7 @@ The insurance regulator, TIRA, has a public website where anyone can check a pol
 ## If you have an accident
 
 Get people safe first, then call the police. Read [what to do in the first hour after an accident](/advice/after-a-road-accident) now, before you need it.`,
-    meta_title: "Motor vehicle insurance in Kigamboni | Kenny Lian Insurance",
+    meta_title: "Motor vehicle insurance in Kigamboni | BK Investment",
     meta_description: "Compare third party, third party fire and theft, and comprehensive motor insurance, see what to bring, and ask Kenny Lian Insurance in Kigamboni for a quote.",
   },
   {
@@ -96,7 +96,7 @@ Get people safe first, then call the police. Read [what to do in the first hour 
 These points come from the Foreign Exchange (Bureau de Change) Regulations, 2023, published by the [Bank of Tanzania](https://www.bot.go.tz/).
 
 New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/read-bank-of-tanzania-rates).`,
-    meta_title: "Exchange rates today: USD, EUR, GBP, KES to TZS | ZENA & GAMBINO",
+    meta_title: "Exchange rates today: USD, EUR, GBP to TZS | BK Investment",
     meta_description: "The latest Bank of Tanzania buying, selling and mean rates in Tanzanian shillings, a currency converter, and where to change money in Kigamboni.",
   },
   {
@@ -104,7 +104,7 @@ New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/re
     title: "Find us or send a message",
     intro: "Come to the counter, or write to us here and we will get back to you.",
     body: "",
-    meta_title: "Contacts and directions in Kigamboni | Kenny Lian, ZENA, GAMBINO",
+    meta_title: "Contacts and directions in Kigamboni | BK Investment",
     meta_description: "Directions to Kenny Lian Insurance and ZENA Bureau de Change at SIDO next to GSM, and GAMBINO Bureau de Change opposite Mkwabi supermarket, plus a contact form.",
   },
   {
@@ -112,7 +112,7 @@ New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/re
     title: "Questions people ask at the counter",
     intro: "Short answers about motor insurance, exchange rates and finding us.",
     body: "",
-    meta_title: "FAQ: motor insurance and exchange questions | Kenny Lian & ZENA",
+    meta_title: "FAQ: motor insurance and exchange questions | BK Investment",
     meta_description: "Answers about third party and comprehensive insurance, checking a policy with TIRA, Bank of Tanzania rates, ID and receipts at a bureau de change.",
   },
   {
@@ -120,7 +120,7 @@ New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/re
     title: "Advice from both counters",
     intro: "Plain guides to motor insurance and changing money in Tanzania.",
     body: "",
-    meta_title: "Motor insurance and exchange rate guides | Kenny Lian & ZENA",
+    meta_title: "Motor insurance and exchange rate guides | BK Investment",
     meta_description: "Plain guides from Kigamboni: what to do after a road accident, how to check a motor policy with TIRA, and how to read Bank of Tanzania exchange rates.",
   },
   {
@@ -129,7 +129,7 @@ New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/re
     intro: "What this website collects about you, why, and how to have it removed.",
     body: `## Who we are
 
-This website belongs to the owner of Kenny Lian Insurance, ZENA Bureau de Change and GAMBINO Bureau de Change in Kigamboni, Dar es Salaam. We decide how the information below is used. This policy covers the website only. Records made at the counter follow insurance and foreign exchange law.
+This website belongs to BK Investment, the owner of Kenny Lian Insurance, ZENA Bureau de Change and GAMBINO Bureau de Change in Kigamboni, Dar es Salaam. We decide how the information below is used. This policy covers the website only. Records made at the counter follow insurance and foreign exchange law.
 
 ## What we collect
 
@@ -143,6 +143,7 @@ We do not ask for card numbers, passwords or copies of your ID through this webs
 ## What is stored on your device
 
 - Your choice of light or dark display
+- Copies of pages you have opened, so that they work without internet
 - Your answer to the cookie notice
 - The campaign name, only if you chose "Allow"
 
@@ -163,8 +164,8 @@ Under the Personal Data Protection Act, 2022, you can ask to see the information
 ## Changes
 
 If we change this policy, the date at the top of this page changes too.`,
-    meta_title: "Privacy policy | Kenny Lian Insurance & ZENA Bureau de Change",
-    meta_description: "What the Kenny Lian Insurance and ZENA Bureau de Change website collects, what it stores on your device, and how to ask for your data to be deleted.",
+    meta_title: "Privacy policy | BK Investment",
+    meta_description: "What the BK Investment website collects, what it stores on your device, and how to ask for your data to be deleted.",
   },
   {
     slug: "terms-of-service",
@@ -201,8 +202,8 @@ The laws of Tanzania apply to these terms.
 ## Questions
 
 [Send us a message](/contacts) if any of this is unclear. See also our [privacy policy](/privacy-policy).`,
-    meta_title: "Terms of service | Kenny Lian Insurance & ZENA Bureau de Change",
-    meta_description: "Terms for using this website, including how the Bank of Tanzania rates, the currency converter and the insurance information should be used.",
+    meta_title: "Terms of service | BK Investment",
+    meta_description: "Terms for using the BK Investment website, including how the Bank of Tanzania rates, the currency converter and the insurance information should be used.",
   },
 ];
 
@@ -227,7 +228,7 @@ export const posts = [
     slug: "after-a-road-accident",
     title: "What to do in the first hour after a road accident",
     excerpt: "Who to call, what to photograph, and the documents your insurer will ask for.",
-    meta_title: "What to do after a road accident in Tanzania | Kenny Lian Insurance",
+    meta_title: "What to do after a road accident in Tanzania | BK Investment",
     meta_description: "Steps to take in the first hour after a road accident in Tanzania, what to photograph, and the documents an insurer usually asks for when you claim.",
     body: `An accident is a bad time to start reading your policy. Save this page on your phone and go through it in order.
 
@@ -267,7 +268,7 @@ This is general guidance. Your policy document has the exact rules for your cove
     slug: "check-motor-insurance-is-real",
     title: "How to check that your motor insurance is real",
     excerpt: "TIRA lets anyone look up a policy by plate, sticker or cover note number. It takes about a minute.",
-    meta_title: "Check motor insurance with TIRA MIS in Tanzania | Kenny Lian Insurance",
+    meta_title: "Check motor insurance with TIRA MIS in Tanzania | BK Investment",
     meta_description: "How to check a motor insurance policy on TIRA's public website with a plate, sticker or cover note number, and what to do if the policy is missing.",
     body: `A sticker on the windscreen proves very little. What matters is whether the insurer recorded your policy with the regulator. You can check that yourself, free, before you drive away.
 
@@ -302,7 +303,7 @@ Related: [which kind of motor cover do you need?](/services/motor-insurance)`,
     slug: "read-bank-of-tanzania-rates",
     title: "How to read the Bank of Tanzania exchange rates",
     excerpt: "Buying, selling and mean explained, with a worked example in dollars.",
-    meta_title: "How to read Bank of Tanzania exchange rates | ZENA Bureau de Change",
+    meta_title: "How to read Bank of Tanzania exchange rates | BK Investment",
     meta_description: "What buying, selling and mean rates mean in the Bank of Tanzania table, a worked dollar example, and why a bureau's rate differs from the Bank's.",
     body: `The Bank of Tanzania publishes a table of exchange rates on working days. Each currency has three numbers, all in Tanzanian shillings for one unit of that currency.
 
