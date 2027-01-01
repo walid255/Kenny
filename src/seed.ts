@@ -8,7 +8,7 @@ export const pages = [
   {
     slug: "home",
     title: "Car insurance and money exchange in Kigamboni",
-    intro: "BK Investment runs Kenny Lian Insurance and ZENA Bureau de Change at SIDO, next to GSM, and GAMBINO Bureau de Change at Kisiwani, opposite Mkwabi supermarket.",
+    intro: "BK Investment runs Kenny Lian Insurance and ZENA Bureau de Change together at SIDO, opposite the GSM car yard, and GAMBINO Bureau de Change at Kisiwani, opposite Mkwabi supermarket.",
     body: "",
     meta_title: "Car insurance and bureau de change in Kigamboni | BK Investment",
     meta_description: "Insure your vehicle and change money in Kigamboni, Dar es Salaam, at Kenny Lian Insurance, ZENA and GAMBINO. See today's Bank of Tanzania rates.",
@@ -27,7 +27,7 @@ An agent does not carry the risk. The policy is issued by an insurance company, 
 
 ## ZENA and GAMBINO Bureau de Change
 
-ZENA shares its address with Kenny Lian at SIDO, right next to GSM. You can renew your car insurance and change money on the same trip.
+ZENA and Kenny Lian share one office at SIDO, opposite the GSM car yard (depot). You can renew your car insurance and change money on the same trip.
 
 GAMBINO is the second exchange counter, at Kisiwani industrial area opposite Mkwabi supermarket, for people who live or work on that side of Kigamboni.
 
@@ -81,7 +81,7 @@ Get people safe first, then call the police. Read [what to do in the first hour 
   {
     slug: "currency-exchange",
     title: "Currency exchange and today's rates",
-    intro: "Change money at ZENA, next to GSM at SIDO, or at GAMBINO, opposite Mkwabi supermarket. The table shows the latest rates published by the Bank of Tanzania.",
+    intro: "Change money at ZENA, opposite the GSM car yard at SIDO, or at GAMBINO, opposite Mkwabi supermarket. The table shows the latest rates published by the Bank of Tanzania.",
     body: `## Before you come
 
 - **Bring your ID.** A bureau has to follow customer identification rules, and must keep a copy of your ID when it sells you more than the equivalent of US$5,000.
@@ -105,7 +105,7 @@ New to exchange tables? Read [how to read the Bank of Tanzania rates](/advice/re
     intro: "Come to the counter, or write to us here and we will get back to you.",
     body: "",
     meta_title: "Contacts and directions in Kigamboni | BK Investment",
-    meta_description: "Directions to Kenny Lian Insurance and ZENA Bureau de Change at SIDO next to GSM, and GAMBINO Bureau de Change opposite Mkwabi supermarket, plus a contact form.",
+    meta_description: "Directions to Kenny Lian Insurance and ZENA Bureau de Change opposite the GSM car yard at SIDO, and GAMBINO opposite Mkwabi supermarket.",
   },
   {
     slug: "faq",
@@ -219,7 +219,7 @@ export const faqs = [
   ["exchange", "What do buying and selling mean?", "They are written from the side of the bank or bureau. Buying is the rate used when you bring foreign money and want shillings. Selling is the rate used when you bring shillings and want foreign money."],
   ["exchange", "Do I need ID to change money?", "Bring it every time. A bureau must follow customer identification rules, and must keep a copy of your ID when it sells you more than the equivalent of US$5,000."],
   ["exchange", "Will I get a receipt?", "Yes. You are entitled to an electronic fiscal receipt for every exchange. Check the amount and the rate on it before you leave the counter."],
-  ["visit", "Where exactly are you?", "Kenny Lian Insurance and ZENA Bureau de Change are together at SIDO in Kigamboni, right next to GSM. GAMBINO Bureau de Change is at Kisiwani industrial area, opposite Mkwabi supermarket. [See the sketch maps](/contacts)."],
+  ["visit", "Where exactly are you?", "Kenny Lian Insurance and ZENA Bureau de Change share one office at SIDO in Kigamboni, opposite the GSM car yard (depot). GAMBINO Bureau de Change is at Kisiwani industrial area, opposite Mkwabi supermarket. [See the sketch maps](/contacts)."],
   ["visit", "Can I get insurance at GAMBINO?", "Insurance is handled at the Kenny Lian counter at SIDO. GAMBINO is for currency exchange."],
 ] as const;
 
@@ -339,7 +339,7 @@ Do not compare the rate alone. Ask one question at each counter: "If I give you 
 export const locations = [
   {
     slug: "sido", name: "Kenny Lian Insurance and ZENA Bureau de Change", business: "both",
-    place: "SIDO, Kigamboni, Dar es Salaam", directions: "Right next to GSM. Both counters share the same address.", position: 1,
+    place: "SIDO, Kigamboni, Dar es Salaam", directions: "Opposite the GSM car yard (depot). Insurance and money exchange are in the same office.", position: 1,
   },
   {
     slug: "kisiwani", name: "GAMBINO Bureau de Change", business: "exchange",

@@ -220,7 +220,7 @@ table { border-collapse: collapse; width: 100%; }
 .sketch { display: block; width: 100%; background: var(--tint); }
 .sketch text { font-family: var(--text); font-weight: 750; font-size: 19px; fill: var(--ink); letter-spacing: -.01em; }
 .sketch .sk-sub { font-weight: 550; font-size: 14.5px; } .sketch .sk-area { font-size: 17px; font-weight: 600; fill: var(--soft); } .sketch .sk-name { font-weight: 650; }
-.sk-yard { fill: none; stroke: var(--field); stroke-width: 2; stroke-dasharray: 8 6; } .sk-other { fill: var(--line); } .sk-road { fill: #6d7c80; } .sk-line { stroke: #fff; stroke-width: 3; stroke-dasharray: 20 16; fill: none; }
+.sk-other { fill: var(--line); } .sk-road { fill: #6d7c80; } .sk-line { stroke: #fff; stroke-width: 3; stroke-dasharray: 20 16; fill: none; }
 .sk-ins { fill: #f7c41c; } .sk-exc { fill: #06363d; } .sketch .sk-on-ins { fill: #1b1a12; } .sketch .sk-on-exc { fill: #fff; }
 [data-theme="dark"] .sk-exc { fill: #147385; }
 

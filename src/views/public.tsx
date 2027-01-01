@@ -101,12 +101,12 @@ const SketchSido = ({ site }: { site: Site }) => {
   const [[a, a2 = ""] = [""]] = site.t.rows("map.sido_a"), [[b, b2 = ""] = [""]] = site.t.rows("map.sido_b");
   const area = site.t("map.sido_area"), near = site.t("map.sido_near");
   return (
-    <svg class="sketch" viewBox="0 0 560 290" role="img" aria-label={`Sketch map: ${a} and ${b} side by side at ${area}, next to ${near}`}>
-      <rect x="12" y="12" width="536" height="206" rx="16" class="sk-yard" /><text x="32" y="44" class="sk-area">{area}</text>
-      <rect x="32" y="62" width="186" height="134" rx="12" class="sk-other" /><text x="125" y="135" class="sk-name" text-anchor="middle">{near}</text>
-      <rect x="230" y="62" width="144" height="134" rx="12" class="sk-ins" /><text x="302" y="126" class="sk-on-ins" text-anchor="middle">{a}</text><text x="302" y="150" class="sk-on-ins sk-sub" text-anchor="middle">{a2}</text>
-      <rect x="384" y="62" width="144" height="134" rx="12" class="sk-exc" /><text x="456" y="126" class="sk-on-exc" text-anchor="middle">{b}</text><text x="456" y="150" class="sk-on-exc sk-sub" text-anchor="middle">{b2}</text>
-      <rect x="0" y="234" width="560" height="40" class="sk-road" /><path d="M10 254h540" class="sk-line" />
+    <svg class="sketch" viewBox="0 0 560 290" role="img" aria-label={`Sketch map: ${a} and ${b} share one office at ${area}, across the road from ${near}`}>
+      <rect x="110" y="18" width="340" height="88" rx="12" class="sk-other" /><text x="280" y="69" class="sk-name" text-anchor="middle">{near}</text>
+      <rect x="0" y="122" width="560" height="40" class="sk-road" /><path d="M10 142h540" class="sk-line" />
+      <text x="32" y="232" class="sk-area">{area}</text>
+      <path d="M280 178h-138a12 12 0 0 0-12 12v74a12 12 0 0 0 12 12h138z" class="sk-ins" /><text x="205" y="222" class="sk-on-ins" text-anchor="middle">{a}</text><text x="205" y="246" class="sk-on-ins sk-sub" text-anchor="middle">{a2}</text>
+      <path d="M280 178h138a12 12 0 0 1 12 12v74a12 12 0 0 1-12 12H280z" class="sk-exc" /><text x="355" y="222" class="sk-on-exc" text-anchor="middle">{b}</text><text x="355" y="246" class="sk-on-exc sk-sub" text-anchor="middle">{b2}</text>
     </svg>
   );
 };

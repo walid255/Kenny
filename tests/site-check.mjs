@@ -102,7 +102,7 @@ try {
   await check("skip link, back to top and copy button", async () => {
     await page.goto(`${BASE}/about-us`); await page.keyboard.press("Tab"); assert.equal(await page.evaluate(() => document.activeElement.className), "skip"); await page.keyboard.press("Enter"); assert.equal(await page.evaluate(() => document.activeElement.id), "main");
     await page.evaluate(() => scrollTo({ top: 1500, behavior: "instant" })); await page.waitForSelector("[data-to-top]:visible"); await page.click("[data-to-top]"); await page.waitForFunction(() => scrollY === 0);
-    await page.click("[data-copy] >> nth=0"); await page.waitForSelector(".toast.on"); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Right next to GSM/);
+    await page.click("[data-copy] >> nth=0"); await page.waitForSelector(".toast.on"); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Opposite the GSM car yard/);
   });
   await check("search finds pages, rates and Swahili words", async () => {
     await page.click("[data-open-search]"); await page.fill("#quick-q", "theft"); await page.waitForSelector("[data-results] a"); await page.keyboard.press("Escape");

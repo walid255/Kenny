@@ -81,7 +81,7 @@ const GROUPS = {
     items: {
       "place.call": { label: "Phone link", hint: "The number follows.", value: "Call" }, "place.map": { label: "Map link", value: "Open in maps" }, "place.copy": { label: "Copy button", value: "Copy address" },
       "map.caption": { label: "Words under each sketch", value: "A sketch to help you find the door. It is not to scale." },
-      "map.sido_area": { label: "First sketch: area", value: "SIDO" }, "map.sido_near": { label: "First sketch: landmark", value: "GSM" },
+      "map.sido_area": { label: "First sketch: area", value: "SIDO" }, "map.sido_near": { label: "First sketch: landmark", value: "GSM car yard (depot)" },
       "map.sido_a": { label: "First sketch: left counter", value: "Kenny Lian | Insurance", hint: "Written as: Name | second line" }, "map.sido_b": { label: "First sketch: right counter", value: "ZENA | Bureau de Change", hint: "Written as: Name | second line" },
       "map.kisiwani_area": { label: "Second sketch: area", value: "Kisiwani industrial area" }, "map.kisiwani_near": { label: "Second sketch: landmark", value: "Mkwabi supermarket" },
       "map.kisiwani_a": { label: "Second sketch: counter", value: "GAMBINO | Bureau de Change", hint: "Written as: Name | second line" },

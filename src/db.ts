@@ -40,6 +40,8 @@ function renameStatements(db: D1Database) {
   return [
     ...seed.pages.map((p) => db.prepare("UPDATE pages SET title=?,intro=?,body=?,meta_title=?,meta_description=? WHERE slug=? AND updated_at=?").bind(p.title, p.intro, p.body, p.meta_title, p.meta_description, p.slug, seed.SEED_DATE)),
     ...seed.posts.map((p) => db.prepare("UPDATE posts SET meta_title=?,meta_description=? WHERE slug=? AND updated_at=?").bind(p.meta_title, p.meta_description, p.slug, seed.SEED_DATE)),
+    db.prepare("UPDATE locations SET directions=? WHERE directions=?").bind(seed.locations[0].directions, "Right next to GSM. Both counters share the same address."),
+    ...seed.faqs.filter(([, q]) => q === "Where exactly are you?").map(([, q, a]) => db.prepare("UPDATE faqs SET answer=? WHERE question=? AND answer LIKE '%right next to GSM%'").bind(a, q)),
   ];
 }
 
