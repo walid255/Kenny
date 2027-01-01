@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kenny-zena",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // No database_id on purpose: Cloudflare creates the database on the first deploy
+  // and keeps it linked. The Worker creates its own tables on the first visit.
+  "d1_databases": [{ "binding": "DB" }],
+  "version_metadata": { "binding": "VERSION" },
+  // Times are UTC. Bank of Tanzania usually publishes around 07:10 UTC (10:10 in Dar es Salaam).
+  "triggers": { "crons": ["15 4-16 * * *"] },
+  "observability": { "enabled": true }
+}

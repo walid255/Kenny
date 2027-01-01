@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local work. On Cloudflare, add SETUP_KEY as a secret instead.
+SETUP_KEY=choose-a-long-random-phrase
